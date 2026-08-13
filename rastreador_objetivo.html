@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iron Nest — Advanced Ballistic Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0d0a;
+    --panel:#0f1712;
+    --panel-2:#131d16;
+    --line:#1f2e22;
+    --phosphor:#7fffa8;
+    --phosphor-dim:#3f8a5c;
+    --amber:#f2a33c;
+    --amber-dim:#8a611f;
+    --red:#ff5d5d;
+    --text:#cdeed8;
+    --text-dim:#6f8f7c;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0;
+    background:radial-gradient(circle at 50% 0%, #0d1510 0%, var(--bg) 55%);
+    color:var(--text);
+    font-family:'Rajdhani',sans-serif;
+    padding:20px 14px 60px;
+    min-height:100vh;
+  }
+  .wrap{max-width:640px;margin:0 auto;}
+  header{
+    border-bottom:1px solid var(--line);
+    padding-bottom:14px;
+    margin-bottom:18px;
+    display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px;
+  }
+  h1{
+    font-family:'Space Mono',monospace;font-weight:700;font-size:1.25rem;letter-spacing:2px;margin:0;
+    color:var(--phosphor);text-shadow:0 0 14px rgba(127,255,168,0.35);
+  }
+  h1 span{color:var(--amber);text-shadow:0 0 14px rgba(242,163,60,0.4);}
+  .subtitle{font-family:'Space Mono',monospace;font-size:0.62rem;color:var(--text-dim);letter-spacing:1px;margin-top:3px;}
+  .status{font-family:'Space Mono',monospace;font-size:0.62rem;color:var(--phosphor-dim);letter-spacing:1px;}
+  .status .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--phosphor);margin-right:6px;box-shadow:0 0 8px var(--phosphor);animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:16px;margin-bottom:16px;}
+  .panel-title{font-family:'Space Mono',monospace;font-size:0.68rem;letter-spacing:2px;color:var(--amber);margin:0 0 14px;display:flex;align-items:center;gap:8px;}
+  .panel-title::before{content:"//";color:var(--amber-dim);}
+  .field{margin-bottom:18px;}
+  .field:last-child{margin-bottom:0;}
+  .field-label{display:flex;justify-content:space-between;align-items:baseline;font-size:0.72rem;letter-spacing:1px;color:var(--text-dim);text-transform:uppercase;margin-bottom:8px;}
+  .field-value{font-family:'Space Mono',monospace;color:var(--phosphor);font-size:0.8rem;}
+
+  /* Button strips (cuadrante letter/number) */
+  .strip{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;}
+  .strip::-webkit-scrollbar{height:4px;}
+  .strip::-webkit-scrollbar-thumb{background:var(--line);border-radius:2px;}
+  .chip{
+    scroll-snap-align:start;flex:0 0 auto;min-width:42px;height:42px;
+    background:#081009;border:1px solid var(--line);color:var(--text);
+    font-family:'Space Mono',monospace;font-size:0.85rem;font-weight:700;border-radius:3px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;
+    transition:all .12s;
+  }
+  .chip.active{background:#1c3d28;border-color:var(--phosphor);color:var(--phosphor);box-shadow:0 0 10px rgba(127,255,168,0.3);}
+
+  /* Sector tap grid */
+  .sectorgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;max-width:340px;margin:0 auto;touch-action:none;}
+  .sectorcell{
+    aspect-ratio:1;background:#081009;border:1px solid var(--line);border-radius:2px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Space Mono',monospace;font-size:8.5px;line-height:1;color:var(--text-dim);
+    user-select:none;
+  }
+  .sectorcell.active{background:var(--amber);border-color:var(--amber);color:#1a1006;font-weight:700;box-shadow:0 0 8px rgba(242,163,60,0.6);}
+
+  /* Time */
+  .time-row{display:flex;gap:8px;align-items:center;}
+  input[type=time]{
+    flex:1;background:#081009;border:1px solid var(--line);color:var(--phosphor);
+    font-family:'Space Mono',monospace;font-size:0.95rem;padding:10px;border-radius:3px;outline:none;
+  }
+  .btn-ghost{
+    background:#0f1a12;border:1px solid var(--phosphor-dim);color:var(--phosphor-dim);
+    font-family:'Space Mono',monospace;font-size:0.68rem;letter-spacing:1px;padding:10px 12px;
+    border-radius:3px;cursor:pointer;white-space:nowrap;
+  }
+  .btn-ghost:active{background:#173322;}
+
+  /* Compass */
+  .compass-wrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:center;}
+  .compass svg{width:150px;height:150px;touch-action:none;}
+  .compass-readout{font-family:'Space Mono',monospace;text-align:center;}
+  .compass-readout .deg{font-size:1.6rem;color:var(--amber);font-weight:700;}
+  .compass-readout .card{font-size:0.75rem;color:var(--text-dim);letter-spacing:1px;}
+  .preset-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px;max-width:220px;}
+  .preset-btn{
+    background:#081009;border:1px solid var(--line);color:var(--text-dim);
+    font-family:'Space Mono',monospace;font-size:0.68rem;padding:8px 2px;border-radius:3px;cursor:pointer;
+  }
+  .preset-btn.active{background:#2a1c0d;border-color:var(--amber);color:var(--amber);}
+  .fine-row{display:flex;gap:6px;margin-top:8px;justify-content:center;}
+  .fine-btn{
+    background:#081009;border:1px solid var(--line);color:var(--phosphor);
+    font-family:'Space Mono',monospace;font-size:0.75rem;padding:7px 12px;border-radius:3px;cursor:pointer;min-width:40px;
+  }
+
+  /* Slider */
+  input[type=range]{
+    width:100%;-webkit-appearance:none;appearance:none;height:36px;background:transparent;
+  }
+  input[type=range]::-webkit-slider-runnable-track{height:6px;background:var(--line);border-radius:3px;}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:26px;height:26px;border-radius:50%;
+    background:var(--amber);border:3px solid #1a1006;margin-top:-10px;
+    box-shadow:0 0 10px rgba(242,163,60,0.5);
+  }
+  input[type=range]::-moz-range-track{height:6px;background:var(--line);border-radius:3px;}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--amber);border:3px solid #1a1006;}
+
+  .calc-btn{
+    width:100%;background:linear-gradient(180deg,#173322,#0f2417);border:1px solid var(--phosphor-dim);
+    color:var(--phosphor);font-family:'Space Mono',monospace;letter-spacing:2px;font-size:0.85rem;
+    padding:16px;border-radius:3px;cursor:pointer;text-transform:uppercase;font-weight:700;
+  }
+  .calc-btn:active{background:#1c3d28;}
+  #error{font-family:'Space Mono',monospace;font-size:0.72rem;color:var(--red);display:none;margin-top:8px;text-align:center;}
+
+  table{width:100%;border-collapse:collapse;font-family:'Space Mono',monospace;font-size:0.78rem;}
+  th,td{padding:9px 6px;text-align:left;border-bottom:1px solid var(--line);}
+  th{color:var(--amber);font-weight:700;letter-spacing:1px;font-size:0.62rem;text-transform:uppercase;}
+  tbody tr{cursor:pointer;}
+  tbody tr:active{background:var(--panel-2);}
+  tbody tr.active{background:#152a1c;}
+  tbody tr.active td:first-child{color:var(--amber);}
+  td.out{color:var(--red);}
+  td.mono{color:var(--phosphor);}
+  .table-wrap{overflow-x:auto;max-height:260px;overflow-y:auto;}
+
+  /* Toggle switch */
+  .switch-row{display:flex;justify-content:space-between;align-items:center;}
+  .switch{position:relative;width:52px;height:28px;background:#081009;border:1px solid var(--line);border-radius:14px;cursor:pointer;flex:0 0 auto;}
+  .switch .knob{position:absolute;top:2px;left:2px;width:22px;height:22px;background:var(--text-dim);border-radius:50%;transition:all .15s;}
+  .switch.on{border-color:var(--phosphor-dim);}
+  .switch.on .knob{left:26px;background:var(--phosphor);box-shadow:0 0 8px var(--phosphor);}
+
+  .fire-box{
+    margin-top:16px;background:#150d05;border:1px solid var(--amber-dim);border-radius:3px;padding:16px;text-align:center;
+  }
+  .fire-box .label{font-family:'Space Mono',monospace;font-size:0.65rem;color:var(--text-dim);letter-spacing:2px;}
+  .fire-box .time{font-family:'Space Mono',monospace;font-size:2rem;color:var(--amber);font-weight:700;text-shadow:0 0 16px rgba(242,163,60,0.5);margin:6px 0;}
+  .fire-box .detail{font-family:'Space Mono',monospace;font-size:0.72rem;color:var(--phosphor);line-height:1.6;}
+  .fire-box.warn{border-color:var(--red);}
+  .fire-box.warn .time{color:var(--red);text-shadow:0 0 16px rgba(255,93,93,0.5);}
+
+  .scope{background:#081009;border:1px solid var(--line);border-radius:3px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:14px;}
+  .scope-label{font-family:'Space Mono',monospace;font-size:0.62rem;color:var(--text-dim);letter-spacing:1px;align-self:flex-start;}
+  .scope svg{width:160px;height:160px;}
+  .scope-readout{font-family:'Space Mono',monospace;font-size:0.7rem;color:var(--phosphor);text-align:center;line-height:1.5;}
+  .scope-readout b{color:var(--amber);}
+
+  footer{margin-top:22px;font-family:'Space Mono',monospace;font-size:0.6rem;color:var(--text-dim);letter-spacing:0.5px;border-top:1px solid var(--line);padding-top:12px;}
+  .hint{font-size:0.64rem;color:var(--text-dim);font-family:'Space Mono',monospace;margin-top:4px;text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>IRON<span>_NEST</span></h1>
+      <div class="subtitle">ADVANCED BALLISTIC CALCULATOR &middot; PROYECCIÓN 30S</div>
+    </div>
+    <div class="status"><span class="dot"></span>LISTO</div>
+  </header>
+
+  <div class="panel">
+    <p class="panel-title">CUADRANTE</p>
+    <div class="field">
+      <div class="field-label">Letra <span class="field-value" id="letterVal">A</span></div>
+      <div class="strip" id="letterStrip"></div>
+    </div>
+    <div class="field">
+      <div class="field-label">Número <span class="field-value" id="numberVal">1</span></div>
+      <div class="strip" id="numberStrip"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <p class="panel-title">SECTOR (TOCA UNA CELDA)</p>
+    <div class="sectorgrid" id="sectorGrid"></div>
+    <div class="hint">Sector seleccionado: <span id="sectorVal" style="color:var(--amber)">0:0</span></div>
+  </div>
+
+  <div class="panel">
+    <p class="panel-title">HORA DE IDENTIFICACIÓN</p>
+    <div class="time-row">
+      <input id="hora" type="time" step="1" value="12:00:00">
+      <button class="btn-ghost" onclick="setNow()">AHORA</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <p class="panel-title">RUMBO DEL OBJETIVO</p>
+    <div class="compass-wrap">
+      <div class="compass" id="compassObjetivo"></div>
+      <div class="compass-readout">
+        <div class="deg" id="rumboDeg">180°</div>
+        <div class="card" id="rumboCard">SUR</div>
+      </div>
+    </div>
+    <div class="preset-grid" id="presetObjetivo"></div>
+  </div>
+
+  <div class="panel">
+    <p class="panel-title">DURACIÓN A PROYECTAR</p>
+    <div class="field-label">Minutos <span class="field-value" id="duracionVal">5 min</span></div>
+    <input id="duracion" type="range" min="1" max="30" value="5" oninput="updateDuracionLabel()">
+  </div>
+
+  <button class="calc-btn" onclick="calcular()">CALCULAR TRAYECTORIA</button>
+  <div id="error"></div>
+
+  <div class="panel" id="resultsPanel" style="display:none;">
+    <p class="panel-title">TRAYECTORIA PROYECTADA</p>
+    <div class="hint" style="margin-bottom:8px;">Toca una fila para fijar el punto de intercepción</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tiempo</th><th>Cuadrante</th><th>Sector</th><th>Coord(m)</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="scope">
+      <div class="scope-label">CUADRANTE // POSICIÓN</div>
+      <svg id="scopeSvg" viewBox="0 0 220 220"></svg>
+      <div class="scope-readout" id="scopeReadout"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="interceptPanel" style="display:none;">
+    <div class="switch-row">
+      <p class="panel-title" style="margin:0;">MODO INTERCEPCIÓN</p>
+      <div class="switch" id="interceptSwitch" onclick="toggleIntercept()"><div class="knob"></div></div>
+    </div>
+    <div id="interceptBody" style="display:none;margin-top:16px;">
+      <div class="field">
+        <div class="field-label">Rumbo de intercepción</div>
+        <div class="compass-wrap">
+          <div class="compass" id="compassIntercepcion"></div>
+          <div class="compass-readout">
+            <div class="deg" id="interDeg">180°</div>
+            <div class="card" id="interCard">SUR</div>
+          </div>
+        </div>
+        <div class="preset-grid" id="presetIntercepcion"></div>
+      </div>
+      <div class="field">
+        <div class="field-label">Tiempo de vuelo del proyectil <span class="field-value" id="vueloVal">15 s</span></div>
+        <input id="vuelo" type="range" min="0" max="180" value="15" oninput="updateVueloLabel()">
+        <div class="fine-row">
+          <button class="fine-btn" onclick="adjVuelo(-10)">-10</button>
+          <button class="fine-btn" onclick="adjVuelo(-1)">-1</button>
+          <button class="fine-btn" onclick="adjVuelo(1)">+1</button>
+          <button class="fine-btn" onclick="adjVuelo(10)">+10</button>
+        </div>
+      </div>
+      <div class="fire-box" id="fireBox">
+        <div class="label">SELECCIONA UN PUNTO EN LA TABLA</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Cuadrantes 1km×1km (A1&ndash;T10), sectores 100m×100m (0:0&ndash;9:9), de inferior-izquierda a superior-derecha. Velocidad fija 10 m/s (1km/100s). El rumbo de intercepción es la dirección de disparo hacia el punto elegido de la trayectoria.
+  </footer>
+</div>
+
+<script>
+let state = {
+  letter:0, number:0, sectorCol:0, sectorRow:0,
+  rumbo:180, rumboInter:180, vuelo:15,
+  interceptOn:false, selectedStep:0
+};
+let steps = [];
+
+function mod(n,m){ return ((n % m) + m) % m; }
+function colToLetter(col){ if(col<0||col>19) return null; return String.fromCharCode(65+col); }
+
+function cardinal(deg){
+  const names=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
+  const i = Math.round(mod(deg,360)/22.5) % 16;
+  return names[i];
+}
+const cardinalFull = {N:'NORTE',NNE:'NORNORESTE',NE:'NORESTE',ENE:'ESTNORESTE',E:'ESTE',ESE:'ESTSURESTE',SE:'SURESTE',SSE:'SURSURESTE',S:'SUR',SSO:'SURSUROESTE',SO:'SUROESTE',OSO:'OESTSUROESTE',O:'OESTE',ONO:'OESTNOROESTE',NO:'NOROESTE',NNO:'NORNOROESTE'};
+
+/* ---------- Cuadrante strips ---------- */
+function buildStrips(){
+  const letterStrip = document.getElementById('letterStrip');
+  for(let i=0;i<20;i++){
+    const b = document.createElement('div');
+    b.className='chip'+(i===0?' active':'');
+    b.textContent = String.fromCharCode(65+i);
+    b.onclick = ()=>{ state.letter=i; document.querySelectorAll('#letterStrip .chip').forEach(c=>c.classList.remove('active')); b.classList.add('active'); document.getElementById('letterVal').textContent=b.textContent; };
+    letterStrip.appendChild(b);
+  }
+  const numberStrip = document.getElementById('numberStrip');
+  for(let i=0;i<10;i++){
+    const b = document.createElement('div');
+    b.className='chip'+(i===0?' active':'');
+    b.textContent = i+1;
+    b.onclick = ()=>{ state.number=i; document.querySelectorAll('#numberStrip .chip').forEach(c=>c.classList.remove('active')); b.classList.add('active'); document.getElementById('numberVal').textContent=b.textContent; };
+    numberStrip.appendChild(b);
+  }
+}
+
+/* ---------- Sector tap grid ---------- */
+function buildSectorGrid(){
+  const grid = document.getElementById('sectorGrid');
+  for(let r=9;r>=0;r--){
+    for(let c=0;c<10;c++){
+      const cell = document.createElement('div');
+      cell.className='sectorcell'+(r===0&&c===0?' active':'');
+      cell.dataset.c=c; cell.dataset.r=r;
+      cell.textContent = c+':'+r;
+      cell.onclick = ()=>{
+        state.sectorCol=c; state.sectorRow=r;
+        document.querySelectorAll('.sectorcell').forEach(x=>x.classList.remove('active'));
+        cell.classList.add('active');
+        document.getElementById('sectorVal').textContent = c+':'+r;
+      };
+      grid.appendChild(cell);
+    }
+  }
+}
+
+/* ---------- Time ---------- */
+function setNow(){
+  const d = new Date();
+  const pad = n=>String(n).padStart(2,'0');
+  document.getElementById('hora').value = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+/* ---------- Compass widget ---------- */
+function buildCompass(containerId, initial, onChange){
+  const container = document.getElementById(containerId);
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS,'svg');
+  svg.setAttribute('viewBox','0 0 150 150');
+  const cx=75, cy=75, r=62;
+
+  const circle = document.createElementNS(svgNS,'circle');
+  circle.setAttribute('cx',cx); circle.setAttribute('cy',cy); circle.setAttribute('r',r);
+  circle.setAttribute('fill','#081009'); circle.setAttribute('stroke','#1f2e22'); circle.setAttribute('stroke-width','2');
+  svg.appendChild(circle);
+
+  ['N','E','S','O'].forEach((label,i)=>{
+    const a = i*90 * Math.PI/180;
+    const tx = cx + Math.sin(a)*(r-14);
+    const ty = cy - Math.cos(a)*(r-14);
+    const t = document.createElementNS(svgNS,'text');
+    t.setAttribute('x',tx); t.setAttribute('y',ty+4);
+    t.setAttribute('text-anchor','middle');
+    t.setAttribute('font-family','Space Mono, monospace');
+    t.setAttribute('font-size','11');
+    t.setAttribute('fill','#3f8a5c');
+    t.textContent = label;
+    svg.appendChild(t);
+  });
+
+  const needle = document.createElementNS(svgNS,'line');
+  needle.setAttribute('x1',cx); needle.setAttribute('y1',cy);
+  needle.setAttribute('stroke','#f2a33c'); needle.setAttribute('stroke-width','3'); needle.setAttribute('stroke-linecap','round');
+  svg.appendChild(needle);
+
+  const tip = document.createElementNS(svgNS,'circle');
+  tip.setAttribute('r','6'); tip.setAttribute('fill','#f2a33c');
+  svg.appendChild(tip);
+
+  const center = document.createElementNS(svgNS,'circle');
+  center.setAttribute('cx',cx); center.setAttribute('cy',cy); center.setAttribute('r','3'); center.setAttribute('fill','#7fffa8');
+  svg.appendChild(center);
+
+  container.appendChild(svg);
+
+  function setAngle(deg){
+    deg = mod(deg,360);
+    const a = deg*Math.PI/180;
+    const nx = cx + Math.sin(a)*(r-10);
+    const ny = cy - Math.cos(a)*(r-10);
+    needle.setAttribute('x2',nx); needle.setAttribute('y2',ny);
+    tip.setAttribute('cx',nx); tip.setAttribute('cy',ny);
+    onChange(Math.round(deg));
+  }
+
+  function pointerToAngle(evt){
+    const rect = svg.getBoundingClientRect();
+    const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+    const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+    const px = (clientX-rect.left) * (150/rect.width);
+    const py = (clientY-rect.top) * (150/rect.height);
+    const dx = px-cx, dy = py-cy;
+    let deg = Math.atan2(dx,-dy)*180/Math.PI;
+    return mod(deg,360);
+  }
+
+  let dragging=false;
+  svg.addEventListener('pointerdown', e=>{ dragging=true; setAngle(pointerToAngle(e)); svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener('pointermove', e=>{ if(dragging) setAngle(pointerToAngle(e)); });
+  svg.addEventListener('pointerup', ()=>{ dragging=false; });
+  svg.addEventListener('pointercancel', ()=>{ dragging=false; });
+
+  setAngle(initial);
+  return setAngle;
+}
+
+function buildPresets(containerId, setAngleFn){
+  const container = document.getElementById(containerId);
+  const dirs = [['N',0],['NE',45],['E',90],['SE',135],['S',180],['SO',225],['O',270],['NO',315]];
+  dirs.forEach(([label,deg])=>{
+    const b = document.createElement('div');
+    b.className='preset-btn'+(deg===180?' active':'');
+    b.textContent = label;
+    b.onclick = ()=>{
+      setAngleFn(deg);
+      document.querySelectorAll('#'+containerId+' .preset-btn').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+    };
+    container.appendChild(b);
+  });
+}
+
+let setObjetivoAngle, setInterAngle;
+function initCompasses(){
+  setObjetivoAngle = buildCompass('compassObjetivo', state.rumbo, deg=>{
+    state.rumbo = deg;
+    document.getElementById('rumboDeg').textContent = deg+'°';
+    document.getElementById('rumboCard').textContent = cardinalFull[cardinal(deg)];
+  });
+  buildPresets('presetObjetivo', setObjetivoAngle);
+
+  setInterAngle = buildCompass('compassIntercepcion', state.rumboInter, deg=>{
+    state.rumboInter = deg;
+    document.getElementById('interDeg').textContent = deg+'°';
+    document.getElementById('interCard').textContent = cardinalFull[cardinal(deg)];
+    renderFireBox();
+  });
+  buildPresets('presetIntercepcion', setInterAngle);
+}
+
+/* ---------- Duracion / vuelo sliders ---------- */
+function updateDuracionLabel(){
+  document.getElementById('duracionVal').textContent = document.getElementById('duracion').value + ' min';
+}
+function updateVueloLabel(){
+  state.vuelo = parseInt(document.getElementById('vuelo').value,10);
+  document.getElementById('vueloVal').textContent = state.vuelo + ' s';
+  renderFireBox();
+}
+function adjVuelo(delta){
+  const el = document.getElementById('vuelo');
+  let v = parseInt(el.value,10) + delta;
+  v = Math.max(0, Math.min(180, v));
+  el.value = v;
+  updateVueloLabel();
+}
+
+/* ---------- Hora parse/format ---------- */
+function parseHora(str){
+  const parts = str.split(':').map(Number);
+  if(parts.length<2 || parts.some(isNaN)) return null;
+  const [h,mn,s=0] = parts;
+  return h*3600 + mn*60 + s;
+}
+function formatHora(totalSeconds){
+  const t = mod(Math.round(totalSeconds), 86400);
+  const h = Math.floor(t/3600), m = Math.floor((t%3600)/60), s = t%60;
+  const pad = n => String(n).padStart(2,'0');
+  return `${pad(h)}:${pad(m)}:${pad(s)}`;
+}
+
+/* ---------- Main calculation ---------- */
+function calcular(){
+  const errorEl = document.getElementById('error');
+  errorEl.style.display='none'; errorEl.textContent='';
+
+  const horaStr = document.getElementById('hora').value;
+  const horaSeg = parseHora(horaStr);
+  const duracionMin = parseFloat(document.getElementById('duracion').value);
+
+  if(horaSeg===null){ showError('Hora inválida.'); return; }
+
+  const speed = 10; // m/s
+  const rad = state.rumbo * Math.PI/180;
+  const vx = speed*Math.sin(rad);
+  const vy = speed*Math.cos(rad);
+
+  const x0 = state.letter*1000 + state.sectorCol*100 + 50;
+  const y0 = state.number*1000 + state.sectorRow*100 + 50;
+
+  const totalSteps = Math.floor((duracionMin*60)/30);
+  steps = [];
+  for(let i=0;i<=totalSteps;i++){
+    const t = i*30;
+    const x = x0 + vx*t, y = y0 + vy*t;
+    const colIndex = Math.floor(x/1000), rowIndex = Math.floor(y/1000);
+    const sectorCol = Math.floor(mod(x,1000)/100), sectorRow = Math.floor(mod(y,1000)/100);
+    const letter = colToLetter(colIndex);
+    const outOfBounds = (colIndex<0||colIndex>19||rowIndex<0||rowIndex>9);
+    steps.push({
+      t, horaSeg: horaSeg+t, hora: formatHora(horaSeg+t),
+      cuadrante: outOfBounds? null : `${letter}${rowIndex+1}`,
+      sector: outOfBounds? null : `${sectorCol}:${sectorRow}`,
+      x: Math.round(x), y: Math.round(y),
+      sectorColLocal: sectorCol, sectorRowLocal: sectorRow, outOfBounds
+    });
+  }
+
+  renderTable();
+  document.getElementById('resultsPanel').style.display='block';
+  document.getElementById('interceptPanel').style.display='block';
+  state.selectedStep = 0;
+  selectStep(0);
+}
+
+function showError(msg){
+  const errorEl = document.getElementById('error');
+  errorEl.textContent = msg; errorEl.style.display='block';
+}
+
+function renderTable(){
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML='';
+  steps.forEach((s,i)=>{
+    const tr = document.createElement('tr');
+    tr.id='row'+i;
+    tr.onclick = ()=>selectStep(i);
+    tr.innerHTML = `
+      <td class="mono">${s.hora}</td>
+      <td class="${s.outOfBounds?'out':'mono'}">${s.outOfBounds?'FUERA':s.cuadrante}</td>
+      <td class="${s.outOfBounds?'out':'mono'}">${s.outOfBounds?'—':s.sector}</td>
+      <td class="mono">${s.x}, ${s.y}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function selectStep(i){
+  state.selectedStep = i;
+  document.querySelectorAll('tbody tr').forEach(r=>r.classList.remove('active'));
+  const row = document.getElementById('row'+i);
+  if(row) row.classList.add('active');
+  drawScope(steps[i]);
+  renderFireBox();
+}
+
+function drawScope(s){
+  const svg = document.getElementById('scopeSvg');
+  const readout = document.getElementById('scopeReadout');
+  const size=220, margin=10, gridSize=size-margin*2, cell=gridSize/10;
+  let cells='';
+  for(let r=0;r<10;r++){
+    for(let c=0;c<10;c++){
+      const x = margin+c*cell, y = margin+(9-r)*cell;
+      const isActive = !s.outOfBounds && c===s.sectorColLocal && r===s.sectorRowLocal;
+      cells += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="${isActive?'rgba(242,163,60,0.25)':'transparent'}" stroke="#1f2e22" stroke-width="1"/>`;
+      if(isActive){
+        cells += `<circle cx="${x+cell/2}" cy="${y+cell/2}" r="${cell*0.28}" fill="none" stroke="#f2a33c" stroke-width="2">
+          <animate attributeName="r" values="${cell*0.2};${cell*0.4};${cell*0.2}" dur="1.6s" repeatCount="indefinite"/></circle>
+          <circle cx="${x+cell/2}" cy="${y+cell/2}" r="3" fill="#f2a33c"/>`;
+      }
+    }
+  }
+  svg.innerHTML = cells;
+  readout.innerHTML = s.outOfBounds ? `<b>FUERA DE ZONA MAPEADA</b><br>${s.hora}` : `${s.hora}<br><b>${s.cuadrante}</b> · sector <b>${s.sector}</b>`;
+}
+
+/* ---------- Intercept mode ---------- */
+function toggleIntercept(){
+  state.interceptOn = !state.interceptOn;
+  document.getElementById('interceptSwitch').classList.toggle('on', state.interceptOn);
+  document.getElementById('interceptBody').style.display = state.interceptOn ? 'block' : 'none';
+  if(state.interceptOn) renderFireBox();
+}
+
+function renderFireBox(){
+  const box = document.getElementById('fireBox');
+  if(!state.interceptOn || !steps.length){ return; }
+  const target = steps[state.selectedStep];
+  if(!target){
+    box.className='fire-box';
+    box.innerHTML = `<div class="label">SELECCIONA UN PUNTO EN LA TABLA</div>`;
+    return;
+  }
+  const disparoSeg = target.horaSeg - state.vuelo;
+  const late = state.vuelo > target.t; // no da tiempo (disparo antes de hora de identificación)
+  box.className = 'fire-box' + (late ? ' warn' : '');
+  const posTxt = target.outOfBounds ? 'FUERA DE ZONA' : `${target.cuadrante} · sector ${target.sector}`;
+  box.innerHTML = `
+    <div class="label">${late ? 'NO ALCANZABLE — TIEMPO DE VUELO EXCEDE VENTANA' : 'MOMENTO DE DISPARO'}</div>
+    <div class="time">${formatHora(disparoSeg)}</div>
+    <div class="detail">
+      Rumbo de intercepción: <b style="color:var(--amber)">${state.rumboInter}° (${cardinal(state.rumboInter)})</b><br>
+      Impacto en ${posTxt}<br>
+      a las ${target.hora} (T+${target.t}s) &middot; vuelo ${state.vuelo}s
+    </div>`;
+}
+
+/* ---------- Init ---------- */
+buildStrips();
+buildSectorGrid();
+initCompasses();
+updateDuracionLabel();
+updateVueloLabel();
+setNow();
+</script>
+</body>
+</html>
